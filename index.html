@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fourth &amp; Gold</title>
+<meta name="description" content="A private football card game. You need the code to play.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0c0f">
+<meta property="og:title" content="Fourth &amp; Gold">
+<meta property="og:description" content="A private football card game. You need the code to play.">
+<meta property="og:image" content="https://billingsj199-eng.github.io/fourth-and-gold/icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fourth &amp; Gold">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>
+  /* An iPhone keeps the page's own address, code included, on the Home Screen, but only when there is no manifest. Everything else gets one. */
+  var IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!IPHONE) document.write('<link rel="manifest" href="app.webmanifest">');
+</script>
+<style id="gatecss">
+  :root { color-scheme: dark; --font: Bahnschrift, "Avenir Next Condensed", "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { height: 100%; background: #0b0c0f; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100%; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: radial-gradient(ellipse 90% 60% at 50% 100%, #274218, transparent), radial-gradient(ellipse 70% 40% at 50% 12%, #1c222c, transparent), #0b0c0f; color: #f4f4f6; font: 18px/1.4 var(--font); font-stretch: 75%; }
+  #gate { width: min(400px, 100%); text-align: center; }
+  #gate > img { width: 104px; height: 104px; border-radius: 23px; }
+  h1 { margin: 14px 0 2px; font-size: 38px; line-height: 1.1; text-transform: uppercase; }
+  h2 { margin: 0 0 8px; font-size: 25px; line-height: 1.1; text-transform: uppercase; }
+  p { margin: 0 0 14px; color: #b3b9c3; }
+  form { display: grid; gap: 12px; margin-top: 18px; }
+  input, button { width: 100%; min-height: 52px; border-radius: 0; font: inherit; font-stretch: inherit; }
+  input { padding: 6px 14px; border: 1px solid #5b606a; background: #1c1e23; color: #fff; font-size: 21px; text-align: center; }
+  button { border: 1px solid #4b4f58; border-bottom: 3px solid #4fbf6b; background: linear-gradient(#24262b, #0f1013); color: #fff; font-size: 21px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
+  button.plain { margin-top: 10px; border-bottom-color: #6ab0de; font-size: 18px; min-height: 46px; }
+  button:disabled { color: #6e747e; border-bottom-color: #4b4f58; }
+  :focus-visible { outline: 3px solid #6ab0de; outline-offset: 2px; }
+  #say { min-height: 26px; margin: 12px 0 0; color: #ffb3b3; }
+  #say.busy { color: #b3b9c3; }
+  #add { margin-top: 16px; padding: 20px 18px 18px; border: 1px solid #33373f; background: rgba(12, 13, 16, .93); }
+  ol { margin: 0 0 16px; padding: 0; list-style: none; counter-reset: n; text-align: left; }
+  li { position: relative; min-height: 34px; margin: 0 0 10px; padding: 4px 0 0 46px; counter-increment: n; }
+  li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: #f2a71b; color: #14161a; font-weight: 700; line-height: 34px; text-align: center; }
+  li svg { width: 20px; height: 24px; margin: 0 2px -5px; fill: none; stroke: #6ab0de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-height: 520px) { #gate > img { width: 60px; height: 60px; border-radius: 14px; } h1 { margin-top: 6px; font-size: 28px; } form { margin-top: 8px; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(560px, 100%); } #add { margin: 0; } }
+</style>
+</head>
+<body>
+<main id="gate">
+  <img src="icon-192.png" alt="">
+  <h1>Fourth &amp; Gold</h1>
+  <form id="ask" hidden>
+    <p>This game is private. Enter the code you were sent.</p>
+    <input id="code" type="text" aria-label="Code" placeholder="Code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button>Play</button>
+  </form>
+  <section id="add" hidden></section>
+  <p id="say" class="busy" role="status">Loading the game</p>
+</main>
+<noscript><p>Turn on JavaScript to play.</p></noscript>
+<script>
+/* The lock. game.bin holds the whole game, encrypted with the code, so without the code there is nothing here to read.
+   publish.ps1 in the project makes it. Layout: 'FG01', rounds (4 bytes), salt (16), iv (16), signature (32), data. */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); }, KEY = 'fourth-and-gold-key', SKIP = 'fourth-and-gold-skip';
+  var phone = matchMedia('(pointer: coarse)').matches, app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  var ua = navigator.userAgent, inside = !app && (IPHONE ? !/Safari\//.test(ua) : /; wv\)/.test(ua)); // opened from a link inside another app, like a chat
+  var file, salt, rounds, install = null, trouble = '';
+  var kept = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private browsing */ } } };
+  var text = function (a) { return btoa(String.fromCharCode.apply(null, a)); }, bytes = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
+  var clean = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  function say(t, busy) { $('#say').textContent = t; $('#say').className = busy ? 'busy' : ''; }
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = e; });
+  addEventListener('error', function (e) { trouble = trouble || e.message; });
+
+  async function key(code) {
+    var k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: rounds }, k, 512));
+  }
+  // The game, or null when the key is wrong.
+  async function open(raw) {
+    var signed = new Uint8Array(file.length - 32); signed.set(file.subarray(0, 40)); signed.set(file.subarray(72), 40);
+    var mac = await crypto.subtle.importKey('raw', raw.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('HMAC', mac, file.slice(40, 72), signed)) return null;
+    var aes = await crypto.subtle.importKey('raw', raw.slice(0, 32), 'AES-CBC', false, ['decrypt']), zip = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: file.slice(24, 40) }, aes, file.slice(72));
+    return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  }
+  // The code goes back into the address too, so a Home Screen icon made from this page has it.
+  function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
+  function address(code) { if (code && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
+
+  function start(game) {
+    var s = document.createElement('style'); s.textContent = game.css; $('#gatecss').replaceWith(s); document.body.innerHTML = game.html;
+    game.js.forEach(function (f) { var j = document.createElement('script'); j.textContent = f[1] + '\n//# sourceURL=' + f[0]; document.body.append(j); });
+    if (!$('#app') || !$('#app').firstChild) { document.body.innerHTML = '<p style="padding:24px">The game could not start on this device. ' + (trouble || '').replace(/[<&]/g, '') + '</p>'; return; }
+    if (phone && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {});
+  }
+
+  // Before the first game on a phone: how to put it on the Home Screen, or how to get out of a chat app first.
+  function ready(game) {
+    $('#ask').hidden = true; if (app || !phone || kept.get(SKIP) || !(IPHONE || install || inside)) return start(game);
+    say('', true); var box = $('#add'), share = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M7 9H3v13h14V9h-4M10 15V2M6 6l4-4 4 4"/></svg>';
+    box.innerHTML = inside
+      ? '<h2>Open it in your browser</h2><p>This page is open inside another app. Your progress is safer in ' + (IPHONE ? 'Safari' : 'your browser') + ', and the game can fill the screen there.</p><ol><li>Tap the three dots or the share button.</li><li>Tap <b>Open in ' + (IPHONE ? 'Safari' : 'browser') + '</b>.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
+      : IPHONE
+      ? '<h2>Put it on your Home Screen</h2><p>It plays full screen there and keeps your progress. Do this first, because it starts its own save.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Fourth &amp; Gold from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
+      : '<h2>Get the app</h2><p>It plays full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
+    box.hidden = false; $('#here').onclick = function () { kept.set(SKIP, '1'); start(game); };
+    if ($('#get')) $('#get').onclick = async function () { var i = install; install = null; if (i) { i.prompt(); try { await i.userChoice; } catch (e) { /* closed */ } } kept.set(SKIP, '1'); start(game); };
+  }
+
+  function ask(t) { $('#ask').hidden = false; say(t || ''); if (!phone) $('#code').focus(); }
+  $('#ask').addEventListener('submit', async function (e) {
+    e.preventDefault(); var code = clean($('#code').value), b = $('#ask button'); if (!code || b.disabled) return; b.disabled = true; say('Checking', true);
+    var raw = await key(code), game = await open(raw).catch(function () { return null; }); b.disabled = false; if (!game) return say('That code is not right. Check it and try again.');
+    remember(raw, $('#code').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')); ready(game);
+  });
+
+  async function load() {
+    if (!window.crypto || !crypto.subtle || !window.DecompressionStream) return say('This browser is too old for the game. Update your phone or browser, then try again.');
+    try { var r = await fetch('game.bin', { cache: 'no-cache' }); if (!r.ok) throw r.status; file = new Uint8Array(await r.arrayBuffer()); }
+    catch (e) { say('The game did not load. Check your internet.'); var b = document.createElement('button'); b.textContent = 'Try again'; b.className = 'plain'; b.onclick = function () { location.reload(); }; $('#gate').append(b); return; }
+    salt = file.slice(8, 24); rounds = new DataView(file.buffer).getUint32(4);
+    var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* not a code */ }
+    if (old[0] === text(salt)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
+    if (!game && link) { var raw = await key(link); game = await open(raw).catch(function () { return null; }); if (game) remember(raw, location.hash.slice(1)); }
+    if (game) ready(game); else ask(link ? 'The code in that link does not work any more. Ask for the new one.' : '');
+  }
+  load();
+})();
+</script>
+</body>
+</html>
