@@ -95,9 +95,11 @@
   function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
   function address(code) { if (code && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
 
-  function start(game) {
+  function run(name, text) { var j = document.createElement('script'); j.textContent = text + '\n//# sourceURL=' + name; document.body.append(j); }
+  async function start(game) {
+    if (game.signin) { run('signin.js', game.signin); if (window.FG_SIGNIN) await window.FG_SIGNIN(); }
     var s = document.createElement('style'); s.textContent = game.css; $('#gatecss').replaceWith(s); document.body.innerHTML = game.html;
-    game.js.forEach(function (f) { var j = document.createElement('script'); j.textContent = f[1] + '\n//# sourceURL=' + f[0]; document.body.append(j); });
+    game.js.forEach(function (f) { run(f[0], f[1]); });
     if (!$('#app') || !$('#app').firstChild) { document.body.innerHTML = '<p style="padding:24px">The game could not start on this device. ' + (trouble || '').replace(/[<&]/g, '') + '</p>'; return; }
     if (phone && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {});
   }
