@@ -47,7 +47,8 @@
   li { position: relative; min-height: 34px; margin: 0 0 10px; padding: 4px 0 0 46px; counter-increment: n; }
   li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: #f2a71b; color: #14161a; font-weight: 700; line-height: 34px; text-align: center; }
   li svg { width: 20px; height: 24px; margin: 0 2px -5px; fill: none; stroke: #6ab0de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  @media (max-height: 520px) { #gate > img { width: 60px; height: 60px; border-radius: 14px; } h1 { margin-top: 6px; font-size: 28px; } form { margin-top: 8px; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(560px, 100%); } #add { margin: 0; } }
+  @media (max-height: 680px) { #gate > img { width: 78px; height: 78px; border-radius: 17px; } h1 { margin-top: 10px; } }
+  @media (max-height: 520px) { #gate > img { width: 60px; height: 60px; border-radius: 14px; } h1 { margin-top: 6px; font-size: 28px; } form { margin-top: 8px; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(560px, 100%); } #add { margin: 0; padding: 14px 18px 12px; } }
 </style>
 </head>
 <body>
@@ -95,11 +96,9 @@
   function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
   function address(code) { if (code && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
 
-  function run(name, text) { var j = document.createElement('script'); j.textContent = text + '\n//# sourceURL=' + name; document.body.append(j); }
-  async function start(game) {
-    if (game.signin) { run('signin.js', game.signin); if (window.FG_SIGNIN) await window.FG_SIGNIN(); }
+  function start(game) {
     var s = document.createElement('style'); s.textContent = game.css; $('#gatecss').replaceWith(s); document.body.innerHTML = game.html;
-    game.js.forEach(function (f) { run(f[0], f[1]); });
+    game.js.forEach(function (f) { var j = document.createElement('script'); j.textContent = f[1] + '\n//# sourceURL=' + f[0]; document.body.append(j); });
     if (!$('#app') || !$('#app').firstChild) { document.body.innerHTML = '<p style="padding:24px">The game could not start on this device. ' + (trouble || '').replace(/[<&]/g, '') + '</p>'; return; }
     if (phone && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {});
   }
@@ -111,7 +110,7 @@
     box.innerHTML = inside
       ? '<h2>Open it in your browser</h2><p>This page is open inside another app. Your progress is safer in ' + (IPHONE ? 'Safari' : 'your browser') + ', and the game can fill the screen there.</p><ol><li>Tap the three dots or the share button.</li><li>Tap <b>Open in ' + (IPHONE ? 'Safari' : 'browser') + '</b>.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : IPHONE
-      ? '<h2>Put it on your Home Screen</h2><p>It plays full screen there and keeps your progress. Do this first, because it starts its own save.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Fourth &amp; Gold from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
+      ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Fourth &amp; Gold from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : '<h2>Get the app</h2><p>It plays full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
     box.hidden = false; $('#here').onclick = function () { kept.set(SKIP, '1'); start(game); };
     if ($('#get')) $('#get').onclick = async function () { var i = install; install = null; if (i) { i.prompt(); try { await i.userChoice; } catch (e) { /* closed */ } } kept.set(SKIP, '1'); start(game); };
