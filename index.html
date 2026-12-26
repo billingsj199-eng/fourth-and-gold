@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background-color: #0b0c0f; }</style><!-- dark from the very first moment: an iPhone keeps the color it saw first for the strip with the clock -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fourth &amp; Gold</title>
 <meta name="description" content="A private football card game. You need the code to play.">
@@ -14,13 +16,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fourth &amp; Gold">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
   /* An iPhone keeps the page's own address, code included, on the Home Screen, but only when there is no manifest. Everything else gets one. */
   var IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!IPHONE) document.write('<link rel="manifest" href="app.webmanifest">');
+  /* The strip with the clock and the battery, which ends up at the side of the turned game. Since iOS 26 it takes the color of the page, but only when
+     this setting is missing (Apple in WebKit bug 317153). Older ones need it to get a black strip. An icon keeps what the page said when it was added. */
+  else if (!(window.CSS && CSS.supports('anchor-name: --a'))) document.write('<meta name="apple-mobile-web-app-status-bar-style" content="black">');
 </script>
 <script>
   /* From the Home Screen the game is always sideways. An Android phone can be told to hold it that way (here and in the manifest). An iPhone cannot,
@@ -34,7 +38,7 @@
     if (framed || !app || !touch) return;
     if (!IPHONE) { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* not on this phone */ } return; }
     SHELL = true;
-    document.write('<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0f; } #turned { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; border: 0; transform-origin: 0 0; } #gate { display: none; } #edges { position: fixed; visibility: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }'
+    document.write('<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0f; } #turned { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; border: 0; background-color: #0b0c0f; color-scheme: dark; transform-origin: 0 0; } #gate { display: none; } #edges { position: fixed; visibility: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }'
       + ' @media (orientation: portrait) { #turned { width: 100dvh; height: 100vw; transform: translateX(100vw) rotate(90deg); } }</style>');
     addEventListener('DOMContentLoaded', function () {
       var hash = location.hash, f = document.createElement('iframe'), edges = document.createElement('div'); f.id = 'turned'; f.title = 'Fourth & Gold'; edges.id = 'edges';
@@ -64,7 +68,10 @@
           run = requestAnimationFrame(function on(now) { var ms = Math.min(50, Math.max(0, now - then)); then = now; pos += m.v * ms; m.v *= Math.pow(.996, ms); m.box[m.key] = pos; if (Math.abs(m.v) > .03) run = requestAnimationFrame(on); });
         }, { passive: true });
       }
-      window.FG_EDGES = clear; f.addEventListener('load', function () { clear(); swipes(f.contentDocument); f.focus(); }); addEventListener('resize', function () { clear(); setTimeout(clear, 500); });
+      // An iPhone sometimes gives the new edges a moment after it is turned, unlocked or opened again, so they are read a few times.
+      var again = []; function soon() { again.forEach(clearTimeout); clear(); again = [100, 500, 1500].map(function (ms) { return setTimeout(clear, ms); }); }
+      window.FG_EDGES = clear; f.addEventListener('load', function () { soon(); swipes(f.contentDocument); f.focus(); });
+      ['resize', 'orientationchange', 'pageshow'].forEach(function (n) { addEventListener(n, soon); }); document.addEventListener('visibilitychange', soon); if (window.visualViewport) visualViewport.addEventListener('resize', soon);
     });
   })();
 </script>
@@ -94,7 +101,8 @@
   li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: #f2a71b; color: #14161a; font-weight: 700; line-height: 34px; text-align: center; }
   li svg { width: 20px; height: 24px; margin: 0 2px -5px; fill: none; stroke: #6ab0de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (max-height: 680px) { #gate > img { width: 78px; height: 78px; border-radius: 17px; } h1 { margin-top: 10px; } }
-  @media (max-height: 520px) { #gate > img { width: 60px; height: 60px; border-radius: 14px; } h1 { margin-top: 6px; font-size: 28px; } form { margin-top: 8px; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(560px, 100%); } #add { margin: 0; padding: 14px 18px 12px; } }
+  @media (max-height: 560px) { #gate > img { width: 58px; height: 58px; border-radius: 13px; } #add p { margin-bottom: 10px; } ol { margin-bottom: 8px; } li { margin-bottom: 6px; } }
+  @media (max-height: 520px) { body { padding-top: max(10px, var(--st)); padding-bottom: max(10px, var(--sb)); } #gate > img { width: 54px; height: 54px; } h1 { margin-top: 6px; font-size: 28px; } form { margin-top: 8px; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(560px, 100%); } #add { margin: 0; padding: 14px 18px 12px; } }
 </style>
 </head>
 <body>
