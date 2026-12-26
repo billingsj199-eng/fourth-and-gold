@@ -127,7 +127,7 @@
   var text = function (a) { return btoa(String.fromCharCode.apply(null, a)); }, bytes = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   var clean = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
   function say(t, busy) { $('#say').textContent = t; $('#say').className = busy ? 'busy' : ''; }
-  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = e; });
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = window.FG_INSTALL = e; });
   addEventListener('error', function (e) { trouble = trouble || e.message; });
 
   async function key(code) {
@@ -162,8 +162,8 @@
     box.innerHTML = inside
       ? '<h2>Open it in your browser</h2><p>This page is open inside another app. Your progress is safer in ' + (IPHONE ? 'Safari' : 'your browser') + ', and the game can fill the screen there.</p><ol><li>Tap the three dots or the share button.</li><li>Tap <b>Open in ' + (IPHONE ? 'Safari' : 'browser') + '</b>.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : IPHONE
-      ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Fourth &amp; Gold from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
-      : '<h2>Get the app</h2><p>It plays full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
+      ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays sideways on the full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Fourth &amp; Gold from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
+      : '<h2>Get the app</h2><p>It plays sideways on the full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
     box.hidden = false; $('#here').onclick = function () { kept.set(SKIP, '1'); start(game); };
     if ($('#get')) $('#get').onclick = async function () { var i = install; install = null; if (i) { i.prompt(); try { await i.userChoice; } catch (e) { /* closed */ } } kept.set(SKIP, '1'); start(game); };
   }
