@@ -73,6 +73,8 @@
   var phone = matchMedia('(pointer: coarse)').matches, app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   var ua = navigator.userAgent, inside = !app && (IPHONE ? !/Safari\//.test(ua) : /; wv\)/.test(ua)); // opened from a link inside another app, like a chat
   var file, salt, rounds, install = null, trouble = '';
+  // Back from signing in with Google. The answer is in the address, where the code usually is. It is put aside for signin.js and taken out of the address.
+  if (/(^|[#&])state=/.test(location.hash) && /(^|[#&])(id_token|error)=/.test(location.hash)) { window.FG_BACK = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); history.replaceState(null, '', location.pathname); }
   var kept = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private browsing */ } } };
   var text = function (a) { return btoa(String.fromCharCode.apply(null, a)); }, bytes = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   var clean = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -107,7 +109,7 @@
 
   // Before the first game on a phone: how to put it on the Home Screen, or how to get out of a chat app first.
   function ready(game) {
-    $('#ask').hidden = true; if (app || !phone || kept.get(SKIP) || !(IPHONE || install || inside)) return start(game);
+    $('#ask').hidden = true; if (app || !phone || window.FG_BACK || kept.get(SKIP) || !(IPHONE || install || inside)) return start(game);
     say('', true); var box = $('#add'), share = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M7 9H3v13h14V9h-4M10 15V2M6 6l4-4 4 4"/></svg>';
     box.innerHTML = inside
       ? '<h2>Open it in your browser</h2><p>This page is open inside another app. Your progress is safer in ' + (IPHONE ? 'Safari' : 'your browser') + ', and the game can fill the screen there.</p><ol><li>Tap the three dots or the share button.</li><li>Tap <b>Open in ' + (IPHONE ? 'Safari' : 'browser') + '</b>.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
@@ -133,7 +135,7 @@
     var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* not a code */ }
     if (old[0] === text(salt)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
     if (!game && link) { var raw = await key(link); game = await open(raw).catch(function () { return null; }); if (game) remember(raw, location.hash.slice(1)); }
-    if (game) ready(game); else ask(link ? 'The code in that link does not work any more. Ask for the new one.' : '');
+    if (game) ready(game); else ask(window.FG_BACK ? 'Google opened this in a different window than your game. Go back to the game and sign in with an email and password there.' : link ? 'The code in that link does not work any more. Ask for the new one.' : '');
   }
   load();
 })();
