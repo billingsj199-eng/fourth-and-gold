@@ -128,7 +128,7 @@
    MOVED: empty until publish.ps1 -Move. Then it is the new address, and whoever opens HOME is sent there. */
 (function () {
   'use strict';
-  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = '';
+  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = 'https://2mobilefootball.web.app/';
   if (SHELL) return; // the frame does the rest
   if (window.FG_APP && self !== top) parent.FG_EDGES();
   var $ = function (s) { return document.querySelector(s); }, KEY = 'fourth-and-gold-key', SKIP = 'fourth-and-gold-skip';
@@ -137,7 +137,7 @@
   var file, salt, rounds, install = null, trouble = '', once = false;
   // Back from signing in with Google. The answer is in the address, where the code usually is. It is put aside for signin.js and taken out of the address.
   if (/(^|[#&])state=/.test(location.hash) && /(^|[#&])(id_token|error)=/.test(location.hash)) { window.FG_BACK = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); history.replaceState(null, '', location.pathname + location.search); }
-  var kept = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private browsing */ } } };
+  var kept = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private browsing */ } } };
   var text = function (a) { return btoa(String.fromCharCode.apply(null, a)); }, bytes = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   var clean = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
   function say(t, busy) { $('#say').textContent = t; $('#say').className = busy ? 'busy' : ''; }
@@ -182,17 +182,34 @@
     if ($('#get')) $('#get').onclick = async function () { var i = install; install = null; if (i) { i.prompt(); try { await i.userChoice; } catch (e) { /* closed */ } } kept.set(SKIP, '1'); start(game); };
   }
 
-  // At the first address, after the move. An icon on the Home Screen cannot be sent along, so it says how to get the new one. A team that was never put in an account
-  // only exists here, so it can be opened once more, to sign in with it.
+  // At the first address, after the move. An icon on the Home Screen cannot be sent along, so it says how to get the new one. Nobody leaves a team behind:
+  // one that was never put in an account only exists here, so it can be opened once more, to sign in with it. And when somebody is signed in but what they did
+  // last has not reached the account (open in the first line of the save, js\core\account.js), the game opens here for a moment and sends it first.
   function moved(stay) {
-    var code = (kept.get(KEY) || '').split(' ')[2] || location.hash.slice(1), link = MOVED + (code ? '#' + code : ''), alone = !!kept.get('fourth-and-gold-save') && !kept.get('fourth-and-gold-who'), box = $('#add'), name = MOVED.replace(/^https:..|.$/g, '');
-    if (!app && !alone) return location.replace(link);
+    var code = (kept.get(KEY) || '').split(' ')[2] || location.hash.slice(1), hash = code ? '#' + code : '', link = MOVED + hash, who = kept.get('fourth-and-gold-who'), alone = !!kept.get('fourth-and-gold-save') && !who, late = false, box = $('#add'), name = MOVED.replace(/^https:..|.$/g, '');
+    try { var own = kept.get('fourth-and-gold-' + JSON.parse(who).uid); late = JSON.parse(own.slice(0, own.indexOf('\n'))).open === true; } catch (e) { /* nobody is signed in */ }
+    if (window.FG_BACK || late && sent() < 2) return along(stay);
+    if (!app && !alone) return location.replace(MOVED + '?moved' + hash); // signin.js at the new address says what to do there
     say('', true); box.innerHTML = '<h2>The game has moved</h2>' + (app
-      ? '<p>It has a new name and its own address, ' + name + '. This icon still opens the old one.</p><ol><li>Tap <b>Copy the link</b>.</li><li>Open ' + (IPHONE ? 'Safari' : 'your browser') + ' and paste it into the address bar.</li><li>' + (IPHONE ? 'Tap Share, then <b>Add to Home Screen</b>' : 'Tap <b>Install</b>') + '. You can delete this icon.</li></ol><button type="button" id="copy">Copy the link</button>'
+      ? '<p>It has a new name and its own address, ' + name + '. This icon still opens the old one.</p><ol><li>Tap <b>Copy the link</b>.</li><li>Open ' + (IPHONE ? 'Safari' : 'your browser') + ' and paste it into the address bar.</li><li>' + (IPHONE ? 'Tap Share, then <b>Add to Home Screen</b>' : 'Tap <b>Install</b>') + '. Sign in there and your team is back. You can delete this icon.</li></ol><button type="button" id="copy">Copy the link</button>'
       : '<p>It has a new name and its own address, ' + name + '.</p><button type="button" id="go">Go there</button>')
       + (alone ? '<p style="margin-top:14px">Your team is only on this device. Sign in with it once and it comes along.</p><button type="button" class="plain" id="here">Open it here to sign in</button>' : '');
-    box.hidden = false; if ($('#go')) $('#go').onclick = function () { location.replace(link); }; if ($('#here')) $('#here').onclick = function () { box.hidden = true; box.innerHTML = ''; say('Loading the game', true); stay(); };
+    box.hidden = false; if ($('#go')) $('#go').onclick = function () { location.replace(link); }; if ($('#here')) $('#here').onclick = function () { box.hidden = true; box.innerHTML = ''; say('Loading the game', true); kept.set('fourth-and-gold-alone', null); along(stay); };
     if ($('#copy')) $('#copy').onclick = function () { var b = this; navigator.clipboard.writeText(link).then(function () { b.textContent = 'Copied'; }, function () { prompt('Copy this link', link); }); };
+  }
+
+  // Opens the game at the first address until the team is in the account, then starts this page again, which goes along to the new one. Nobody can play meanwhile, but whoever has to answer something can.
+  var SENT = 'fourth-and-gold-sent'; function sent(more) { try { var n = (+sessionStorage.getItem(SENT) || 0) + (more || 0); if (more) sessionStorage.setItem(SENT, n); return n; } catch (e) { return 2; } }
+  function along(stay) {
+    var cover = document.createElement('div'), end = 0, wait = 25e3; cover.textContent = 'Saving your team to your account'; document.documentElement.append(cover);
+    cover.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; display: none; place-items: center; padding: 20px; background: #0b0c0f; color: #f4f4f6; font: 600 22px/1.3 Bahnschrift, "Avenir Next Condensed", "Roboto Condensed", sans-serif; text-align: center';
+    var t = setInterval(function () {
+      var G = window.G, A = G && G.account, up = G && G.safety && G.safety.none !== undefined; // up: the team is open
+      if (!$('#who') && !G) return; // still loading, or the code is not right
+      if ($('#who button') || $('#modal[open]') || G && G.game) { cover.style.display = 'none'; end = 0; return; }
+      end = end || Date.now() + wait; if (G && !window.FG_ACCOUNT || Date.now() > end) { clearInterval(t); cover.remove(); return; } // played without an account, or no connection: then the game goes on here
+      cover.style.display = 'grid'; if (!up || !A) return; if (/^Saved/.test(A.info())) { clearInterval(t); sent(1); location.reload(); } else if (A.state !== 'waiting') A.push();
+    }, 250); stay();
   }
 
   function ask(t) { $('#ask').hidden = false; say(t || ''); if (!phone) $('#code').focus(); }
