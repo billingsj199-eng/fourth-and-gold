@@ -141,6 +141,14 @@
   var kept = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private browsing */ } } };
   var text = function (a) { return btoa(String.fromCharCode.apply(null, a)); }, bytes = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   var clean = function (t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  /* A phone keeps the code in the address, so a Home Screen icon made from this page has it too. A computer shows its address the whole time, also to everybody who watches a stream of the game,
+     so there the code leaves it at once. This tab has it (LINK) until the game has opened, and then the computer remembers it (KEY). Without any storage it has to stay in the address. */
+  var LINK = 'fourth-and-gold-link', pocket = phone || IPHONE;
+  function aside(code) { try { sessionStorage.setItem(LINK, code); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return true; } catch (e) { return false; } }
+  function given() { var c = location.hash.slice(1); try { c = c || sessionStorage.getItem(LINK) || ''; } catch (e) { /* no storage */ } return c; }
+  if (!pocket && location.hash.length > 1) aside(location.hash.slice(1));
+  // Somebody pastes the link while this page is open already. A browser only changes the end of the address then and loads nothing.
+  addEventListener('hashchange', function () { var c = location.hash.slice(1), lock = $('#ask'); if (!c) return; if (lock && !lock.hidden) location.reload(); else if (!pocket) aside(c); });
   function say(t, busy) { $('#say').textContent = t; $('#say').className = busy ? 'busy' : ''; }
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = window.FG_INSTALL = e; });
   addEventListener('error', function (e) { trouble = trouble || e.message; });
@@ -157,9 +165,8 @@
     var aes = await crypto.subtle.importKey('raw', raw.slice(0, 32), 'AES-CBC', false, ['decrypt']), zip = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: file.slice(24, 40) }, aes, file.slice(72));
     return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   }
-  // The code goes back into the address too, so a Home Screen icon made from this page has it.
   function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
-  function address(code) { if (code && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
+  function address(code) { if (code && (pocket || !aside(code)) && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
 
   function run(name, text) { var j = document.createElement('script'); j.textContent = text + '\n//# sourceURL=' + name; document.body.append(j); }
   async function start(game) {
@@ -187,7 +194,7 @@
   // one that was never put in an account only exists here, so it can be opened once more, to sign in with it. And when somebody is signed in but what they did
   // last has not reached the account (open in the first line of the save, js\core\account.js), the game opens here for a moment and sends it first.
   function moved(stay) {
-    var code = (kept.get(KEY) || '').split(' ')[2] || location.hash.slice(1), hash = code ? '#' + code : '', link = MOVED + hash, who = kept.get('fourth-and-gold-who'), alone = !!kept.get('fourth-and-gold-save') && !who, late = false, box = $('#add'), name = MOVED.replace(/^https:..|.$/g, '');
+    var code = (kept.get(KEY) || '').split(' ')[2] || given(), hash = code ? '#' + code : '', link = MOVED + hash, who = kept.get('fourth-and-gold-who'), alone = !!kept.get('fourth-and-gold-save') && !who, late = false, box = $('#add'), name = MOVED.replace(/^https:..|.$/g, '');
     try { var own = kept.get('fourth-and-gold-' + JSON.parse(who).uid); late = JSON.parse(own.slice(0, own.indexOf('\n'))).open === true; } catch (e) { /* nobody is signed in */ }
     if (window.FG_BACK || late && sent() < 2) return along(stay);
     if (!app && !alone) return location.replace(MOVED + '?moved' + hash); // signin.js at the new address says what to do there
@@ -231,9 +238,9 @@
     }
     catch (e) { say('The game did not load. Check your internet.'); var b = document.createElement('button'); b.textContent = 'Try again'; b.className = 'plain'; b.onclick = function () { location.reload(); }; $('#gate').append(b); return; }
     salt = file.slice(8, 24); rounds = new DataView(file.buffer).getUint32(4);
-    var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* not a code */ }
+    var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(given())); } catch (e) { /* not a code */ }
     if (old[0] === text(salt)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
-    if (!game && link) { var raw = await key(link); game = await open(raw).catch(function () { return null; }); if (game) remember(raw, location.hash.slice(1)); }
+    if (!game && link) { var raw = await key(link); game = await open(raw).catch(function () { return null; }); if (game) remember(raw, given()); }
     if (game) ready(game); else ask(window.FG_BACK ? 'Google opened this in a different window than your game. Go back to the game and sign in with an email and password there.' : link ? 'The code in that link does not work any more. Ask for the new one.' : '');
   }
   load();
