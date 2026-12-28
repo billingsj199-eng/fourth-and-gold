@@ -201,8 +201,8 @@
     try { raw = await unlock(raw.slice(0, 32), door.owner); game = await open(raw); } catch (e) { game = null; } return game && { raw: raw, game: game };
   }
   // Asks the door. Gives back the game, or why not.
-  async function knock(q) {
-    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 25000), a = null; q.salt = text(salt);
+  async function knock(q, most) {
+    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, most || 25000), a = null; q.salt = text(salt);
     try { a = await (await fetch(door.at, { method: 'POST', body: JSON.stringify(q), signal: stop.signal })).json(); } catch (e) { return { why: 'busy' }; } finally { clearTimeout(late); }
     if (a.pass) kept.set(PASS, a.pass); else if (a.why === 'again') kept.set(PASS, null); if (!a.key) return { why: a.why || 'busy' };
     try { var raw = await unlock(bytes(a.key), door.door), game = await open(raw); if (game) { if (pocket && location.hash) history.replaceState(null, '', location.pathname + location.search); remember(raw, ''); return { game: game, ticket: a.ticket }; } } catch (e) { /* the wrong key */ } return { why: 'busy' };
@@ -225,6 +225,12 @@
     $('#bycode').onclick = function () { box.hidden = true; ask(''); };
   }
   function enter(a) { if (!a.game) return doorstep(a.why); $('#door').hidden = true; say('Loading the game', true); ready(a.game); }
+  // Whoever came in with Discord is looked up again every time the game opens, so taking the role away is enough. Who has the code is never asked. When Discord or the door does not
+  // answer, the game opens the way it did last time. Gives back why this device may not play any more, or nothing.
+  async function gone() {
+    var a = null; try { door = await find(); a = door && await knock({ pass: kept.get(PASS) }, 8000); } catch (e) { /* no connection to it */ }
+    if (!a || !/^(out|role|again)$/.test(a.why)) return ''; kept.set(KEY, null); return a.why;
+  }
   // Somebody comes to the door: back from Discord, with a ticket, or with the pass of this device.
   async function arrive() {
     var pass = kept.get(PASS), trip = null, back = answer; answer = null;
@@ -314,7 +320,9 @@
     salt = file.slice(8, 24); rounds = new DataView(file.buffer).getUint32(4);
     var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(given())); } catch (e) { /* not a code */ }
     var google = window.FG_BACK; if (answer) wanted = true;
-    if (old[0] === text(salt) && !(wanted && !google)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
+    if (old[0] === text(salt) && !(wanted && !google)) {
+      if (!old[2] && !google && kept.get(PASS) && !(link && await byCode(link).catch(function () { return null; }))) { var no = await gone(); if (no) return doorstep(no); }
+      game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
     if (!game) { try { door = await find(); } catch (e) { if (!link) return offline(); } }
     if (!game && link && !wanted) { var got = await byCode(link); if (got) { game = got.game; remember(got.raw, given()); } }
     if (game) return ready(game); if (door && (door.only || wanted || ticket || kept.get(PASS))) return arrive();
