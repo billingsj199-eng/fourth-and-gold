@@ -6,12 +6,12 @@
 <style>html { background-color: #0b0c0f; }</style><!-- dark from the very first moment: an iPhone keeps the color it saw first for the strip with the clock -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2MobileFootball</title>
-<meta name="description" content="A private football card game. You need the code to play.">
+<meta name="description" content="A private football card game for invited players.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0c0f">
 <meta property="og:title" content="2MobileFootball">
-<meta property="og:description" content="A private football card game. You need the code to play.">
+<meta property="og:description" content="A private football card game for invited players.">
 <meta property="og:image" content="https://billingsj199-eng.github.io/fourth-and-gold/icon-512.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,7 +43,8 @@
     addEventListener('DOMContentLoaded', function () {
       var hash = location.hash, f = document.createElement('iframe'), edges = document.createElement('div'); f.id = 'turned'; f.title = '2MobileFootball'; edges.id = 'edges';
       if (/(^|[#&])state=/.test(hash)) history.replaceState(null, '', location.pathname); // Google's answer goes to the frame and out of the address
-      f.src = location.pathname + '?framed' + hash; document.body.innerHTML = ''; document.body.append(edges, f);
+      var ask = location.search.slice(1); if (/(^|&)state=/.test(ask)) history.replaceState(null, '', location.pathname + hash); // the same with Discord's answer, which comes in front of the #
+      f.src = location.pathname + '?framed' + (ask ? '&' + ask : '') + hash; document.body.innerHTML = ''; document.body.append(edges, f);
       // A frame does not know about the notch and the bar at the bottom, so it is told which edges to keep clear.
       function clear() {
         var c = getComputedStyle(edges), t = c.paddingTop, r = c.paddingRight, b = c.paddingBottom, l = c.paddingLeft, up = matchMedia('(orientation: portrait)').matches, e = up ? [r, b, l, t] : [t, r, b, l];
@@ -96,6 +97,8 @@
   :focus-visible { outline: .03rem solid #6ab0de; outline-offset: .02rem; }
   #say { min-height: .26rem; margin: .12rem 0 0; color: #ffb3b3; }
   #say.busy { color: #b3b9c3; }
+  #door { margin-top: .18rem; }
+  #door button.quiet { width: auto; min-height: .4rem; margin-top: .1rem; padding: 0 .14rem; border: 0; background: none; color: #b3b9c3; font-size: .17rem; font-weight: 400; text-transform: none; text-decoration: underline; }
   #add { margin-top: .16rem; padding: .2rem .18rem .18rem; border: .01rem solid #33373f; background: rgba(12, 13, 16, .93); }
   ol { margin: 0 0 .16rem; padding: 0; list-style: none; counter-reset: n; text-align: left; }
   li { position: relative; min-height: .34rem; margin: 0 0 .1rem; padding: .04rem 0 0 .46rem; counter-increment: n; }
@@ -103,7 +106,7 @@
   li svg { width: .2rem; height: .24rem; margin: 0 .02rem -.05rem; fill: none; stroke: #6ab0de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (max-height: 680px) { #gate > img { width: .78rem; height: .78rem; border-radius: .17rem; } h1 { margin-top: .1rem; } }
   @media (max-height: 560px) { #gate > img { width: .58rem; height: .58rem; border-radius: .13rem; } #add p { margin-bottom: .1rem; } ol { margin-bottom: .08rem; } li { margin-bottom: .06rem; } }
-  @media (max-height: 520px) { body { padding-top: max(.1rem, var(--st)); padding-bottom: max(.1rem, var(--sb)); } #gate > img { width: .54rem; height: .54rem; } h1 { margin-top: .08rem; } h1 svg { width: 2.4rem; } form { margin-top: .08rem; } #gate:has(#add:not([hidden])) > :is(img, h1, #say) { display: none; } #gate:has(#add:not([hidden])) { width: min(5.6rem, 100%); } #add { margin: 0; padding: .14rem .18rem .12rem; } }
+  @media (max-height: 520px) { body { padding-top: max(.1rem, var(--st)); padding-bottom: max(.1rem, var(--sb)); } #gate > img { width: .54rem; height: .54rem; } h1 { margin-top: .08rem; } h1 svg { width: 2.4rem; } form { margin-top: .08rem; } #gate:has(#add:not([hidden])) > :is(img, h1, #say, #door) { display: none; } #gate:has(#add:not([hidden])) { width: min(5.6rem, 100%); } #add { margin: 0; padding: .14rem .18rem .12rem; } }
 </style>
 </head>
 <body>
@@ -116,6 +119,7 @@
     <input id="code" type="text" aria-label="Code" placeholder="Code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button>Play</button>
   </form>
+  <section id="door" hidden></section>
   <section id="add" hidden></section>
   <p id="say" class="busy" role="status">Loading the game</p>
 </main>
@@ -123,6 +127,9 @@
 <script>
 /* The lock. game.bin holds the whole game, encrypted with the code, so without the code there is nothing here to read.
    publish.ps1 in the project makes it. Layout: 'FG01', rounds (4 bytes), salt (16), iv (16), signature (32), data.
+
+   The door: friends sign in with Discord, and whoever is in the game's server with the right role gets the key. door.txt next to game.bin has that key, itself locked, and says where to ask
+   (site\door\lib.js in the project). While it does not say "only", the code goes on as before and Discord is just for whoever opens the page with ?discord. Without door.txt there is only the code.
 
    This page is in two places. HOME is the first one, and game.bin is always read from there, so publish.ps1 only has to put it there. The game's own address is
    2mobilefootball.web.app: accounts.js puts this page there, and only has to do that again when the page itself changes.
@@ -146,9 +153,19 @@
   var LINK = 'fourth-and-gold-link', pocket = phone || IPHONE;
   function aside(code) { try { sessionStorage.setItem(LINK, code); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return true; } catch (e) { return false; } }
   function given() { var c = location.hash.slice(1); try { c = c || sessionStorage.getItem(LINK) || ''; } catch (e) { /* no storage */ } return c; }
+  // The door. PASS: what the door gave this device, so nobody signs in twice. TRIP: the question that went to Discord. An answer only counts on the device that asked.
+  var PASS = 'fourth-and-gold-pass', TRIP = 'fourth-and-gold-discord', far = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname), door = null, answer = null, ticket = '', wanted = false;
+  (function () {
+    var q = new URLSearchParams(location.search), h = /^#ticket=([\w-]+)$/.exec(location.hash); wanted = q.has('discord');
+    if (q.get('state') && (q.get('code') || q.get('error'))) {
+      answer = { state: q.get('state'), code: q.get('code') }; ['code', 'state', 'iss', 'error', 'error_description'].forEach(function (k) { q.delete(k); });
+      var rest = q.toString().replace(/=(?=&|$)/g, ''); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    }
+    if (h) { ticket = app ? h[1] : ''; history.replaceState(null, '', location.pathname + location.search); } // only an icon on the Home Screen may use it
+  })();
   if (!pocket && location.hash.length > 1) aside(location.hash.slice(1));
   // Somebody pastes the link while this page is open already. A browser only changes the end of the address then and loads nothing.
-  addEventListener('hashchange', function () { var c = location.hash.slice(1), lock = $('#ask'); if (!c) return; if (lock && !lock.hidden) location.reload(); else if (!pocket) aside(c); });
+  addEventListener('hashchange', function () { var c = location.hash.slice(1), lock = $('#ask'); if (!c) return; if (lock && (!lock.hidden || !$('#door').hidden)) location.reload(); else if (!pocket) aside(c); });
   function say(t, busy) { $('#say').textContent = t; $('#say').className = busy ? 'busy' : ''; }
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = window.FG_INSTALL = e; });
   addEventListener('error', function (e) { trouble = trouble || e.message; });
@@ -165,6 +182,60 @@
     var aes = await crypto.subtle.importKey('raw', raw.slice(0, 32), 'AES-CBC', false, ['decrypt']), zip = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: file.slice(24, 40) }, aes, file.slice(72));
     return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   }
+  // --- The door ---
+  var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }, home = function () { return location.origin + location.pathname.replace(/index\.html$/, ''); };
+  var web = function (a) { return text(a).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, random = function () { return web(crypto.getRandomValues(new Uint8Array(32))); };
+  // door.txt that belongs to this game.bin. Right after an update a server can still have the older one, so it is asked a few times. null: there is no door.
+  async function find() {
+    for (var i = 0; i < 6; i++) {
+      if (i) await wait(3000); var r = await fetch((far ? HOME : '') + 'door.txt?' + web(salt), { cache: 'no-cache' }); if (r.status === 404) return null; if (!r.ok) throw r.status;
+      var d = await r.json(); if (d.salt === text(salt)) return d;
+    } throw new Error('door.txt is not the right one');
+  }
+  async function unlock(k, sealed) {
+    var b = bytes(sealed), a = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, a, b.slice(12)));
+  }
+  // The code of an earlier link, or the owner's own one, which still opens the game when it is for invited people only.
+  async function byCode(code) {
+    var raw = await key(code), game = await open(raw).catch(function () { return null; }); if (game || !door || !door.owner) return game && { raw: raw, game: game };
+    try { raw = await unlock(raw.slice(0, 32), door.owner); game = await open(raw); } catch (e) { game = null; } return game && { raw: raw, game: game };
+  }
+  // Asks the door. Gives back the game, or why not.
+  async function knock(q) {
+    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 25000), a = null; q.salt = text(salt);
+    try { a = await (await fetch(door.at, { method: 'POST', body: JSON.stringify(q), signal: stop.signal })).json(); } catch (e) { return { why: 'busy' }; } finally { clearTimeout(late); }
+    if (a.pass) kept.set(PASS, a.pass); else if (a.why === 'again') kept.set(PASS, null); if (!a.key) return { why: a.why || 'busy' };
+    try { var raw = await unlock(bytes(a.key), door.door), game = await open(raw); if (game) { if (pocket && location.hash) history.replaceState(null, '', location.pathname + location.search); remember(raw, ''); return { game: game, ticket: a.ticket }; } } catch (e) { /* the wrong key */ } return { why: 'busy' };
+  }
+  async function toDiscord() {
+    var state = random(), verifier = random(), seal = web(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))); kept.set(TRIP, JSON.stringify({ state: state, verifier: verifier, at: Date.now() })); say('Opening Discord', true);
+    window.top.location.assign('https://discord.com/oauth2/authorize?' + new URLSearchParams({ client_id: door.client, response_type: 'code', redirect_uri: home(), scope: 'identify', state: state, code_challenge: seal, code_challenge_method: 'S256' }));
+  }
+  // What the page says when the door stays closed. The same page asks somebody new to sign in.
+  var WHY = {
+    out: 'That Discord account is not in the game\'s server. Ask for an invite, then try again.', role: 'You are in the server, but you cannot play yet. Ask for the Player role, then try again.', busy: 'Discord did not answer. Try again in a moment.',
+    again: 'Sign in with Discord once more.', no: 'You did not finish signing in with Discord.', lost: 'Discord came back to a different window than the one you started in. Sign in once more here.'
+  };
+  function doorstep(why) {
+    var box = $('#door'), known = !!kept.get(PASS), retry = known && /^(out|role|busy)$/.test(why); $('#ask').hidden = true; box.hidden = false;
+    box.innerHTML = (why ? '' : '<p>This game is private. Sign in with the Discord account that is in the game\'s server.</p>') + (retry ? '<button type="button" id="retry">Try again</button>' : '')
+      + (why === 'busy' && known ? '' : '<button type="button" id="discord"' + (retry ? ' class="plain"' : '') + '>' + (retry ? 'Use another Discord account' : 'Sign in with Discord') + '</button>') + '<button type="button" class="quiet" id="bycode">I have a code</button>';
+    say(WHY[why] || ''); if ($('#discord')) $('#discord').onclick = function () { this.disabled = true; toDiscord(); };
+    if ($('#retry')) $('#retry').onclick = async function () { this.disabled = true; say('Checking', true); enter(await knock({ pass: kept.get(PASS) })); };
+    $('#bycode').onclick = function () { box.hidden = true; ask(''); };
+  }
+  function enter(a) { if (!a.game) return doorstep(a.why); $('#door').hidden = true; say('Loading the game', true); ready(a.game); }
+  // Somebody comes to the door: back from Discord, with a ticket, or with the pass of this device.
+  async function arrive() {
+    var pass = kept.get(PASS), trip = null, back = answer; answer = null;
+    if (back) {
+      try { trip = JSON.parse(kept.get(TRIP)); } catch (e) { /* unreadable */ } kept.set(TRIP, null);
+      if (!trip || trip.state !== back.state || Date.now() - trip.at > 36e5) { if (IPHONE) kept.set(SKIP, null); if (!pass) return doorstep('lost'); } // it goes on in this window then, and the page says again how to put it on the Home Screen
+      else if (!back.code) return doorstep('no'); else { say('Checking', true); return enter(await knock({ code: back.code, verifier: trip.verifier, redirect: home() })); }
+    }
+    if (!pass && !ticket) return doorstep(''); say('Checking', true); enter(await knock({ pass: pass || ticket }));
+  }
+
   function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
   function address(code) { if (code && (pocket || !aside(code)) && clean(location.hash) !== clean(code)) history.replaceState(null, '', '#' + code); }
 
@@ -186,7 +257,9 @@
       : IPHONE
       ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays sideways on the full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>2MF</b> from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : '<h2>Get the app</h2><p>It plays sideways on the full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
-    box.hidden = false; $('#here').onclick = function () { kept.set(SKIP, '1'); start(game); };
+    // An icon on an iPhone has a storage of its own and keeps the address of this page. So the address gets a ticket while this is on the screen, and nobody has to sign in there again.
+    var pass = kept.get(PASS), stay = true; if (IPHONE && !inside && pass) (door ? Promise.resolve(door) : find()).then(function (d) { door = d; return d ? knock({ pass: pass, ticket: true }) : {}; }).then(function (a) { if (a.ticket && stay) history.replaceState(null, '', '#ticket=' + a.ticket); }).catch(function () {});
+    box.hidden = false; $('#here').onclick = function () { stay = false; if (/^#ticket=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); kept.set(SKIP, '1'); start(game); };
     if ($('#get')) $('#get').onclick = async function () { var i = install; install = null; if (i) { i.prompt(); try { await i.userChoice; } catch (e) { /* closed */ } } kept.set(SKIP, '1'); start(game); };
   }
 
@@ -223,25 +296,29 @@
   function ask(t) { $('#ask').hidden = false; say(t || ''); if (!phone) $('#code').focus(); }
   $('#ask').addEventListener('submit', async function (e) {
     e.preventDefault(); var code = clean($('#code').value), b = $('#ask button'); if (!code || b.disabled) return; b.disabled = true; say('Checking', true);
-    var raw = await key(code), game = await open(raw).catch(function () { return null; }); b.disabled = false; if (!game) return say('That code is not right. Check it and try again.');
-    remember(raw, $('#code').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')); ready(game);
+    var got = await byCode(code); b.disabled = false; if (!got) return say('That code is not right. Check it and try again.');
+    remember(got.raw, $('#code').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')); ready(got.game);
   });
 
+  function offline() { say('The game did not load. Check your internet.'); var b = document.createElement('button'); b.textContent = 'Try again'; b.className = 'plain'; b.onclick = function () { location.reload(); }; $('#gate').append(b); }
   async function load(here) {
     var first = location.href.indexOf(HOME) === 0; if (MOVED && first && here !== true) return moved(function () { once = true; load(true); }); // once: no icon for the old address any more
     if (!window.crypto || !crypto.subtle || !window.DecompressionStream) return say('This browser is too old for the game. Update your phone or browser, then try again.');
     try {
       // The server knows what time it is, whatever the clock of this device says (G.now in the game). But a page is only told that by its own address.
-      var far = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname), tell = function (x) { var t = Date.parse(x.headers.get('date')); if (t) window.FG_SKEW = t + 500 - Date.now(); };
+      var tell = function (x) { var t = Date.parse(x.headers.get('date')); if (t) window.FG_SKEW = t + 500 - Date.now(); };
       var clock = far ? fetch('./', { method: 'HEAD', cache: 'no-store' }).then(tell).catch(function () {}) : null;
       var r = await fetch((far ? HOME : '') + 'game.bin', { cache: 'no-cache' }); if (!r.ok) throw r.status; if (!far) tell(r); file = new Uint8Array(await r.arrayBuffer()); await clock;
     }
-    catch (e) { say('The game did not load. Check your internet.'); var b = document.createElement('button'); b.textContent = 'Try again'; b.className = 'plain'; b.onclick = function () { location.reload(); }; $('#gate').append(b); return; }
+    catch (e) { return offline(); }
     salt = file.slice(8, 24); rounds = new DataView(file.buffer).getUint32(4);
     var old = (kept.get(KEY) || '').split(' '), game = null, link = ''; try { link = clean(decodeURIComponent(given())); } catch (e) { /* not a code */ }
-    if (old[0] === text(salt)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
-    if (!game && link) { var raw = await key(link); game = await open(raw).catch(function () { return null; }); if (game) remember(raw, given()); }
-    if (game) ready(game); else ask(window.FG_BACK ? 'Google opened this in a different window than your game. Go back to the game and sign in with an email and password there.' : link ? 'The code in that link does not work any more. Ask for the new one.' : '');
+    var google = window.FG_BACK; if (answer) wanted = true;
+    if (old[0] === text(salt) && !(wanted && !google)) { game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
+    if (!game) { try { door = await find(); } catch (e) { if (!link) return offline(); } }
+    if (!game && link && !wanted) { var got = await byCode(link); if (got) { game = got.game; remember(got.raw, given()); } }
+    if (game) return ready(game); if (door && (door.only || wanted || ticket || kept.get(PASS))) return arrive();
+    ask(google ? 'Google opened this in a different window than your game. Go back to the game and sign in with an email and password there.' : link ? 'The code in that link does not work any more. Ask for the new one.' : '');
   }
   load();
 })();
