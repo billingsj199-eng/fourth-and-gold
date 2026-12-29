@@ -6,12 +6,12 @@
 <style>html { background-color: #0b0c0f; }</style><!-- dark from the very first moment: an iPhone keeps the color it saw first for the strip with the clock -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2MobileFootball</title>
-<meta name="description" content="A private football card game for invited players.">
+<meta name="description" content="Free football card game. Sign in with Discord to play.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0c0f">
 <meta property="og:title" content="2MobileFootball">
-<meta property="og:description" content="A private football card game for invited players.">
+<meta property="og:description" content="Free football card game. Sign in with Discord to play.">
 <meta property="og:image" content="https://billingsj199-eng.github.io/fourth-and-gold/icon-512.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -263,7 +263,7 @@
     box.innerHTML = inside
       ? '<h2>Open it in your browser</h2><p>This page is open inside another app. Your progress is safer in ' + (IPHONE ? 'Safari' : 'your browser') + ', and the game can fill the screen there.</p><ol><li>Tap the three dots or the share button.</li><li>Tap <b>Open in ' + (IPHONE ? 'Safari' : 'browser') + '</b>.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : IPHONE
-      ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays sideways on the full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + '. If you do not see it, tap the three dots first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>2MF</b> from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
+      ? '<h2>Put it on your Home Screen</h2><p>Do this first. It plays sideways on the full screen and keeps your team. Safari can erase a team after a week away.</p><ol><li>Tap Share ' + share + ' in the bar of Safari, not here. If you do not see it there, tap the three dots first, or turn your phone sideways.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>2MF</b> from your Home Screen.</li></ol><button type="button" class="plain" id="here">Play here instead</button>'
       : '<h2>Get the app</h2><p>It plays sideways on the full screen and has its own icon. Your progress is the same either way.</p><button type="button" id="get">Install</button><button type="button" class="plain" id="here">Play here instead</button>';
     // An icon on an iPhone has a storage of its own and keeps the address of this page. So the address gets a ticket while this is on the screen, and nobody has to sign in there again.
     var pass = kept.get(PASS), stay = true; if (IPHONE && !inside && pass) (door ? Promise.resolve(door) : find()).then(function (d) { door = d; return d ? knock({ pass: pass, ticket: true }) : {}; }).then(function (a) { if (a.ticket && stay) history.replaceState(null, '', '#ticket=' + a.ticket); }).catch(function () {});

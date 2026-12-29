@@ -1,7 +1,7 @@
 {
   "name": "2MobileFootball",
   "short_name": "2MF",
-  "description": "A private football card game.",
+  "description": "Free football card game. Sign in with Discord to play.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
