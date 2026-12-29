@@ -99,6 +99,7 @@
   #say.busy { color: #b3b9c3; }
   #door { margin-top: .18rem; }
   :is(#door, #ask) button.quiet { width: auto; min-height: .4rem; margin-top: .1rem; padding: 0 .14rem; border: 0; background: none; color: #b3b9c3; font-size: .17rem; font-weight: 400; text-transform: none; text-decoration: underline; }
+  #door .hint { margin: .14rem 0 0; font-size: .16rem; color: #f0b323; }
   #add { margin-top: .16rem; padding: .2rem .18rem .18rem; border: .01rem solid #33373f; background: rgba(12, 13, 16, .93); }
   ol { margin: 0 0 .16rem; padding: 0; list-style: none; counter-reset: n; text-align: left; }
   li { position: relative; min-height: .34rem; margin: 0 0 .1rem; padding: .04rem 0 0 .46rem; counter-increment: n; }
@@ -220,7 +221,7 @@
   function doorstep(why) {
     var box = $('#door'), known = !!kept.get(PASS), retry = known && /^(out|role|busy)$/.test(why); $('#ask').hidden = true; box.hidden = false;
     box.innerHTML = (why ? '' : '<p>No code needed. Sign in with the Discord account you use in the 2MF server.</p>') + (retry ? '<button type="button" id="retry">Try again</button>' : '')
-      + (why === 'busy' && known ? '' : '<button type="button" id="discord"' + (retry ? ' class="plain"' : '') + '>' + (retry ? 'Use another Discord account' : 'Sign in with Discord') + '</button>') + '<button type="button" class="quiet" id="bycode">I have an old code</button>';
+      + (why === 'busy' && known ? '' : '<button type="button" id="discord"' + (retry ? ' class="plain"' : '') + '>' + (retry ? 'Use another Discord account' : 'Sign in with Discord') + '</button>') + (retry ? '' : '<p class="hint">Your Discord email has to be verified. If Discord asks you to verify, do that first, then come back here and sign in again.</p>') + '<button type="button" class="quiet" id="bycode">I have an old code</button>';
     say(WHY[why] || ''); if ($('#discord')) $('#discord').onclick = function () { this.disabled = true; toDiscord(); };
     if ($('#retry')) $('#retry').onclick = async function () { this.disabled = true; say('Checking', true); enter(await knock({ pass: kept.get(PASS) })); };
     $('#bycode').onclick = function () { box.hidden = true; ask(''); };
