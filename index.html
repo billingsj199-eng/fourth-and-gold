@@ -130,7 +130,7 @@
 /* The lock. game.bin holds the whole game, encrypted with the code, so without the code there is nothing here to read.
    publish.ps1 in the project makes it. Layout: 'FG01', rounds (4 bytes), salt (16), iv (16), signature (32), data.
 
-   The door: friends sign in with Discord, and whoever is in the game's server with the right role gets the key. door.txt next to game.bin has that key, itself locked, and says where to ask
+   The door: everybody signs in with Discord and gets the key, in the game's server or not. Only who is banned there does not. door.txt next to game.bin has that key, itself locked, and says where to ask
    (site\door\lib.js in the project). While it does not say "only", the codes of the old links go on as before. Whoever comes without a code always sees the button of Discord first, never the box for a code. Without door.txt there is only the code.
 
    This page is in two places. HOME is the first one, and game.bin is always read from there, so publish.ps1 only has to put it there. The game's own address is
@@ -232,12 +232,12 @@
   }
   // What the page says when the door stays closed. The same page asks somebody new to sign in.
   var WHY = {
-    out: 'That Discord account is not in the 2MF server. Join the server with it, or sign in with the account you joined with.', role: 'You are in the server. The game opens for you a minute or two after you join. Wait a moment, then try again.', old: 'That code does not work any more. You do not need one, just sign in with Discord.', busy: 'Discord did not answer. Try again in a moment.',
+    out: 'That Discord account is banned from the 2MF server, so the game does not open for it.', role: 'The game is not open for that Discord account yet. Wait a minute or two, then try again.', old: 'That code does not work any more. You do not need one, just sign in with Discord.', busy: 'Discord did not answer. Try again in a moment.',
     again: 'Sign in with Discord once more.', no: 'You did not finish signing in with Discord.', lost: 'Discord came back to a different window than the one you started in. Sign in once more here.'
   };
   function doorstep(why) {
     var box = $('#door'), known = !!kept.get(PASS), retry = known && /^(out|role|busy)$/.test(why); $('#ask').hidden = true; box.hidden = false;
-    box.innerHTML = (why ? '' : '<p>No code needed. Sign in with the Discord account you use in the 2MF server.</p>') + (retry ? '<button type="button" id="retry">Try again</button>' : '')
+    box.innerHTML = (why ? '' : '<p>No code needed. Sign in with Discord. You do not have to be in the 2MF server to play.</p>') + (retry ? '<button type="button" id="retry">Try again</button>' : '')
       + (why === 'busy' && known ? '' : '<button type="button" id="discord"' + (retry ? ' class="plain"' : '') + '>' + (retry ? 'Use another Discord account' : 'Sign in with Discord') + '</button>') + (retry ? '' : '<p class="hint">Your Discord email has to be verified. If Discord asks you to verify, do that first, then come back here and sign in again.</p>') + '<button type="button" class="quiet" id="bycode">I have an old code</button>';
     say(WHY[why] || ''); if ($('#discord')) $('#discord').onclick = function () { this.disabled = true; toDiscord(); };
     if ($('#retry')) $('#retry').onclick = async function () { this.disabled = true; say('Checking', true); enter(await knock({ pass: kept.get(PASS) })); };
