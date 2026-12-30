@@ -151,10 +151,12 @@
    2mobilefootball.com (since December 30) and 2mobilefootball.web.app, which go on side by side: accounts.js puts this page there, once for both, and only has to do that again when the page itself changes.
    FILES: a second place that has the game as well (site\mirror.js), because GitHub is only meant for 100 GB a month. The number of the newest version still comes from HOME, the game itself from FILES,
    under its check sum, and from HOME when anything about that goes wrong. Empty: there is none.
-   MOVED: empty until publish.ps1 -Move. Then it is the new address, and whoever opens HOME is sent there. */
+   MOVED: empty until publish.ps1 -Move. Then it is the new address, and whoever opens HOME is sent there.
+   SPARE: always empty here and at HOME, which is a public folder. While the game is open to everybody, the door gives everybody the same key. accounts.js writes it in here when it puts this page at the game's own address, so nobody new
+   needs the door, and the game opens while the door is busy or away (on December 30 nobody new got in for 11 minutes). The salt of the game it is for stands in front. Once the game is for invited people only, every version has another one, so it opens nothing then. */
 (function () {
   'use strict';
-  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = 'https://2mobilefootball.web.app/', FILES = 'https://2mf-files.pages.dev/';
+  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = 'https://2mobilefootball.web.app/', FILES = 'https://2mf-files.pages.dev/', SPARE = '';
   if (SHELL) return; // the frame does the rest
   if (window.FG_APP && self !== top) parent.FG_EDGES();
   var $ = function (s) { return document.querySelector(s); }, KEY = 'fourth-and-gold-key', SKIP = 'fourth-and-gold-skip';
@@ -238,7 +240,11 @@
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, most || 25000), a = null; q.salt = text(salt);
     try { a = await (await fetch(door.at, { method: 'POST', body: JSON.stringify(q), signal: stop.signal })).json(); } catch (e) { return { why: 'busy' }; } finally { clearTimeout(late); }
     if (a.pass) kept.set(PASS, a.pass); else if (a.why === 'again') kept.set(PASS, null); if (!a.key) return { why: a.why || 'busy' };
-    try { var raw = await unlock(bytes(a.key), door.door), game = await open(raw); if (game) { if (pocket && location.hash) history.replaceState(null, '', location.pathname + location.search); remember(raw, ''); return { game: game, ticket: a.ticket }; } } catch (e) { /* the wrong key */ } return { why: 'busy' };
+    var b = await turn(a.key); if (b.game) b.ticket = a.ticket; return b;
+  }
+  // The game with a key of the door, which opens what is in door.txt. This device keeps it.
+  async function turn(k) {
+    try { var raw = await unlock(bytes(k), door.door), game = await open(raw); if (game) { if (pocket && location.hash) history.replaceState(null, '', location.pathname + location.search); remember(raw, ''); return { game: game }; } } catch (e) { /* the wrong key */ } return { why: 'busy' };
   }
   async function toDiscord() {
     var state = random(), verifier = random(), seal = web(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))); kept.set(TRIP, JSON.stringify({ state: state, verifier: verifier, at: Date.now() })); say('Opening Discord', true);
@@ -249,8 +255,11 @@
     out: 'That Discord account is banned from the 2MF server, so the game does not open for it.', role: 'The game is not open for that Discord account yet. Wait a minute or two, then try again.', old: 'That code does not work any more. You do not need one, just sign in with Discord.', busy: 'Discord did not answer. Try again in a moment.',
     again: 'Sign in with Discord once more.', no: 'You did not finish signing in with Discord.', lost: 'Discord came back to a different window than the one you started in. Sign in once more here.'
   }, OPEN = { busy: 'The game did not answer. Try again in a moment.', again: 'That did not work. Connect Discord once more, or just play.', no: 'You did not finish connecting Discord. You can play without it.', lost: 'Discord came back to a different window than the one you started in. Connect it once more here, or just play.' };
-  // Everybody gets the key. A few tries, because right after a video many people come at once.
-  async function free() { for (var i = 0, a = {}; i < 3; i++) { if (i) await wait(1500 * i); a = await knock({ open: true }); if (a.game) break; } return a; }
+  // Everybody gets the key. The page has it already (SPARE). When that one does not fit, the door is asked, a few times, because right after a video many people come at once.
+  async function free() {
+    var own = SPARE.split(' '), a = own[1] && own[0] === text(salt) ? await turn(own[1]) : {};
+    for (var i = 0; i < 3 && !a.game; i++) { if (i) await wait(1500 * i); a = await knock({ open: true }); } return a;
+  }
   async function play() { say('Loading the game', true); enter(await free()); }
   function doorstep(why) {
     if (door && door.open) {
