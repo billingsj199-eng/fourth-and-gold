@@ -135,10 +135,12 @@
 
    This page is in two places. HOME is the first one, and game.bin is always read from there, so publish.ps1 only has to put it there. The game's own address is
    2mobilefootball.web.app: accounts.js puts this page there, and only has to do that again when the page itself changes.
+   FILES: a second place that has the game as well (site\mirror.js), because GitHub is only meant for 100 GB a month. The number of the newest version still comes from HOME, the game itself from FILES,
+   under its check sum, and from HOME when anything about that goes wrong. Empty: there is none.
    MOVED: empty until publish.ps1 -Move. Then it is the new address, and whoever opens HOME is sent there. */
 (function () {
   'use strict';
-  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = 'https://2mobilefootball.web.app/';
+  var HOME = 'https://billingsj199-eng.github.io/fourth-and-gold/', MOVED = 'https://2mobilefootball.web.app/', FILES = 'https://2mf-files.pages.dev/';
   if (SHELL) return; // the frame does the rest
   if (window.FG_APP && self !== top) parent.FG_EDGES();
   var $ = function (s) { return document.querySelector(s); }, KEY = 'fourth-and-gold-key', SKIP = 'fourth-and-gold-skip';
@@ -176,6 +178,21 @@
     var k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: rounds }, k, 512));
   }
+  /* From HOME. When HOME does not answer, or not the right way, from FILES. */
+  async function first(name, how) {
+    var r = null, no = null; try { r = await fetch((far ? HOME : '') + name, how); } catch (e) { no = e; }
+    if (FILES && !(r && r.ok)) { try { var s = await fetch(FILES + name, how); if (s.ok) return s; } catch (e) { /* neither of them */ } }
+    if (no) throw no; return r;
+  }
+  /* The game from FILES, or null. It is named after its check sum, so the device keeps it for good and never gets the same one twice. Nobody waits longer than eight seconds for the first word of it. */
+  async function quick() {
+    if (!FILES) return null; var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 8000);
+    try {
+      var v = await first('version.txt', { cache: 'no-store', signal: stop.signal }), sum = v.ok ? (await v.text()).trim().split(' ')[2] : ''; if (!/^[0-9a-f]{12}$/.test(sum)) return null;
+      var r = await fetch(FILES + 'g/' + sum + '.bin', { signal: stop.signal }); if (!r.ok) return null; clearTimeout(late); var b = await r.arrayBuffer();
+      var h = new Uint8Array(await crypto.subtle.digest('SHA-256', b)); return Array.from(h.slice(0, 6), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('') === sum ? new Uint8Array(b) : null;
+    } catch (e) { return null; } finally { clearTimeout(late); }
+  }
   // The game, or null when the key is wrong.
   async function open(raw) {
     var signed = new Uint8Array(file.length - 32); signed.set(file.subarray(0, 40)); signed.set(file.subarray(72), 40);
@@ -190,7 +207,7 @@
   // door.txt that belongs to this game.bin. Right after an update a server can still have the older one, so it is asked a few times. null: there is no door.
   async function find() {
     for (var i = 0; i < 6; i++) {
-      if (i) await wait(3000); var r = await fetch((far ? HOME : '') + 'door.txt?' + web(salt), { cache: 'no-cache' }); if (r.status === 404) return null; if (!r.ok) throw r.status;
+      if (i) await wait(3000); var r = await first('door.txt?' + web(salt), { cache: 'no-cache' }); if (r.status === 404) return null; if (!r.ok) throw r.status;
       var d = await r.json(); if (d.salt === text(salt)) return d;
     } throw new Error('door.txt is not the right one');
   }
@@ -316,8 +333,8 @@
     try {
       // The server knows what time it is, whatever the clock of this device says (G.now in the game). But a page is only told that by its own address.
       var tell = function (x) { var t = Date.parse(x.headers.get('date')); if (t) window.FG_SKEW = t + 500 - Date.now(); };
-      var clock = far ? fetch('./', { method: 'HEAD', cache: 'no-store' }).then(tell).catch(function () {}) : null;
-      var r = await fetch((far ? HOME : '') + 'game.bin', { cache: 'no-cache' }); if (!r.ok) throw r.status; if (!far) tell(r); file = new Uint8Array(await r.arrayBuffer()); await clock;
+      var clock = far || FILES ? fetch('./', { method: 'HEAD', cache: 'no-store' }).then(tell).catch(function () {}) : null; file = await quick();
+      if (!file) { var r = await fetch((far ? HOME : '') + 'game.bin', { cache: 'no-cache' }); if (!r.ok) throw r.status; if (!far) tell(r); file = new Uint8Array(await r.arrayBuffer()); } await clock;
     }
     catch (e) { return offline(); }
     salt = file.slice(8, 24); rounds = new DataView(file.buffer).getUint32(4);
