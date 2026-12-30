@@ -137,7 +137,7 @@
    the address with ?discord, which the game opens from Settings, asks for it, and there is always Play now next to it. Nothing here may say again that somebody has to be in a server to play.
 
    This page is in two places. HOME is the first one, and game.bin is always read from there, so publish.ps1 only has to put it there. The game's own address is
-   2mobilefootball.web.app: accounts.js puts this page there, and only has to do that again when the page itself changes.
+   2mobilefootball.com (since December 30) and 2mobilefootball.web.app, which go on side by side: accounts.js puts this page there, once for both, and only has to do that again when the page itself changes.
    FILES: a second place that has the game as well (site\mirror.js), because GitHub is only meant for 100 GB a month. The number of the newest version still comes from HOME, the game itself from FILES,
    under its check sum, and from HOME when anything about that goes wrong. Empty: there is none.
    MOVED: empty until publish.ps1 -Move. Then it is the new address, and whoever opens HOME is sent there. */
@@ -161,7 +161,7 @@
   function aside(code) { try { sessionStorage.setItem(LINK, code); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return true; } catch (e) { return false; } }
   function given() { var c = location.hash.slice(1); try { c = c || sessionStorage.getItem(LINK) || ''; } catch (e) { /* no storage */ } return c; }
   // The door. PASS: what the door gave this device, so nobody signs in twice. TRIP: the question that went to Discord. An answer only counts on the device that asked.
-  var PASS = 'fourth-and-gold-pass', TRIP = 'fourth-and-gold-discord', far = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname), door = null, answer = null, ticket = '', wanted = false, NOT = 'fourth-and-gold-nodiscord';
+  var PASS = 'fourth-and-gold-pass', TRIP = 'fourth-and-gold-discord', far = /(\.(web\.app|firebaseapp\.com)|^2mobilefootball\.com)$/.test(location.hostname), door = null, answer = null, ticket = '', wanted = false, NOT = 'fourth-and-gold-nodiscord';
   (function () {
     var q = new URLSearchParams(location.search), h = /^#ticket=([\w-]+)$/.exec(location.hash); wanted = q.has('discord') && !(app && kept.get(NOT)); // an icon on the Home Screen that was made from the address with ?discord does not ask every time
     if (q.get('state') && (q.get('code') || q.get('error'))) {
