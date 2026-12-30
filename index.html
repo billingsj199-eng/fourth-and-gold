@@ -6,12 +6,12 @@
 <style>html { background-color: #0b0c0f; }</style><!-- dark from the very first moment: an iPhone keeps the color it saw first for the strip with the clock -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2MobileFootball</title>
-<meta name="description" content="Free football card game. Sign in with Discord to play.">
+<meta name="description" content="Free football card game. Open it and play.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0c0f">
 <meta property="og:title" content="2MobileFootball">
-<meta property="og:description" content="Free football card game. Sign in with Discord to play.">
+<meta property="og:description" content="Free football card game. Open it and play.">
 <meta property="og:image" content="https://billingsj199-eng.github.io/fourth-and-gold/icon-512.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -133,6 +133,9 @@
    The door: everybody signs in with Discord and gets the key, in the game's server or not. Only who is banned there does not. door.txt next to game.bin has that key, itself locked, and says where to ask
    (site\door\lib.js in the project). While it does not say "only", the codes of the old links go on as before. Whoever comes without a code always sees the button of Discord first, never the box for a code. Without door.txt there is only the code.
 
+   OPEN (OWNER'S WISH, December 29: "maybe we can make it so you dont have to connect discord anymore"): when door.txt says "open", the door gives the key to everybody and the game just opens. Discord is then only for typing in the chats of the server:
+   the address with ?discord, which the game opens from Settings, asks for it, and there is always Play now next to it. Nothing here may say again that somebody has to be in a server to play.
+
    This page is in two places. HOME is the first one, and game.bin is always read from there, so publish.ps1 only has to put it there. The game's own address is
    2mobilefootball.web.app: accounts.js puts this page there, and only has to do that again when the page itself changes.
    FILES: a second place that has the game as well (site\mirror.js), because GitHub is only meant for 100 GB a month. The number of the newest version still comes from HOME, the game itself from FILES,
@@ -158,9 +161,9 @@
   function aside(code) { try { sessionStorage.setItem(LINK, code); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return true; } catch (e) { return false; } }
   function given() { var c = location.hash.slice(1); try { c = c || sessionStorage.getItem(LINK) || ''; } catch (e) { /* no storage */ } return c; }
   // The door. PASS: what the door gave this device, so nobody signs in twice. TRIP: the question that went to Discord. An answer only counts on the device that asked.
-  var PASS = 'fourth-and-gold-pass', TRIP = 'fourth-and-gold-discord', far = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname), door = null, answer = null, ticket = '', wanted = false;
+  var PASS = 'fourth-and-gold-pass', TRIP = 'fourth-and-gold-discord', far = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname), door = null, answer = null, ticket = '', wanted = false, NOT = 'fourth-and-gold-nodiscord';
   (function () {
-    var q = new URLSearchParams(location.search), h = /^#ticket=([\w-]+)$/.exec(location.hash); wanted = q.has('discord');
+    var q = new URLSearchParams(location.search), h = /^#ticket=([\w-]+)$/.exec(location.hash); wanted = q.has('discord') && !(app && kept.get(NOT)); // an icon on the Home Screen that was made from the address with ?discord does not ask every time
     if (q.get('state') && (q.get('code') || q.get('error'))) {
       answer = { state: q.get('state'), code: q.get('code') }; ['code', 'state', 'iss', 'error', 'error_description'].forEach(function (k) { q.delete(k); });
       var rest = q.toString().replace(/=(?=&|$)/g, ''); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
@@ -234,8 +237,17 @@
   var WHY = {
     out: 'That Discord account is banned from the 2MF server, so the game does not open for it.', role: 'The game is not open for that Discord account yet. Wait a minute or two, then try again.', old: 'That code does not work any more. You do not need one, just sign in with Discord.', busy: 'Discord did not answer. Try again in a moment.',
     again: 'Sign in with Discord once more.', no: 'You did not finish signing in with Discord.', lost: 'Discord came back to a different window than the one you started in. Sign in once more here.'
-  };
+  }, OPEN = { busy: 'The game did not answer. Try again in a moment.', again: 'That did not work. Connect Discord once more, or just play.', no: 'You did not finish connecting Discord. You can play without it.', lost: 'Discord came back to a different window than the one you started in. Connect it once more here, or just play.' };
+  // Everybody gets the key. A few tries, because right after a video many people come at once.
+  async function free() { for (var i = 0, a = {}; i < 3; i++) { if (i) await wait(1500 * i); a = await knock({ open: true }); if (a.game) break; } return a; }
+  async function play() { say('Loading the game', true); enter(await free()); }
   function doorstep(why) {
+    if (door && door.open) {
+      var d = $('#door'); $('#ask').hidden = true; d.hidden = false; say(why ? OPEN[why] || OPEN.again : '');
+      d.innerHTML = (wanted || why !== 'busy' ? '<p>You do not need Discord to play. Connect it only if you want to type in the chats of the 2MF server.</p>' : '') + '<button type="button" id="play">' + (why === 'busy' && !wanted ? 'Try again' : 'Play now') + '</button>' + (wanted ? '<button type="button" class="plain" id="discord">Connect Discord</button><p class="hint">Discord wants a verified email for this.</p>' : '');
+      $('#play').onclick = function () { this.disabled = true; if (wanted) { kept.set(NOT, '1'); wanted = false; history.replaceState(null, '', location.pathname + location.search.replace(/([?&])discord(=[^&]*)?(?=&|$)/, '$1').replace(/[?&]$/, '')); } play(); };
+      if ($('#discord')) $('#discord').onclick = function () { this.disabled = true; toDiscord(); }; return;
+    }
     var box = $('#door'), known = !!kept.get(PASS), retry = known && /^(out|role|busy)$/.test(why); $('#ask').hidden = true; box.hidden = false;
     box.innerHTML = (why ? '' : '<p>No code needed. Sign in with Discord. You do not have to be in the 2MF server to play.</p>') + (retry ? '<button type="button" id="retry">Try again</button>' : '')
       + (why === 'busy' && known ? '' : '<button type="button" id="discord"' + (retry ? ' class="plain"' : '') + '>' + (retry ? 'Use another Discord account' : 'Sign in with Discord') + '</button>') + (retry ? '' : '<p class="hint">Your Discord email has to be verified. If Discord asks you to verify, do that first, then come back here and sign in again.</p>') + '<button type="button" class="quiet" id="bycode">I have an old code</button>';
@@ -247,7 +259,7 @@
   // Whoever came in with Discord is looked up again every time the game opens, so taking the role away is enough. Who has the code is never asked. When Discord or the door does not
   // answer, the game opens the way it did last time. Gives back why this device may not play any more, or nothing.
   async function gone() {
-    var a = null; try { door = await find(); a = door && await knock({ pass: kept.get(PASS) }, 8000); } catch (e) { /* no connection to it */ }
+    var a = null; try { door = await find(); if (door && door.open) return ''; a = door && await knock({ pass: kept.get(PASS) }, 8000); } catch (e) { /* no connection to it */ }
     if (!a || !/^(out|role|again)$/.test(a.why)) return ''; kept.set(KEY, null); return a.why;
   }
   // Somebody comes to the door: back from Discord, with a ticket, or with the pass of this device.
@@ -258,7 +270,7 @@
       if (!trip || trip.state !== back.state || Date.now() - trip.at > 36e5) { if (IPHONE) kept.set(SKIP, null); if (!pass) return doorstep('lost'); } // it goes on in this window then, and the page says again how to put it on the Home Screen
       else if (!back.code) return doorstep('no'); else { say('Checking', true); return enter(await knock({ code: back.code, verifier: trip.verifier, redirect: home() })); }
     }
-    if (!pass && !ticket) return doorstep(''); say('Checking', true); enter(await knock({ pass: pass || ticket }));
+    if (!pass && !ticket) return doorstep(''); say('Checking', true); var way = await knock({ pass: pass || ticket }); if (!way.game && door.open) way = await free(); enter(way);
   }
 
   function remember(raw, code) { kept.set(KEY, text(salt) + ' ' + text(raw) + ' ' + code); address(code); }
@@ -319,7 +331,7 @@
   }
 
   function ask(t) { $('#ask').hidden = false; $('#nocode').hidden = !door; say(t || ''); if (!phone) $('#code').focus(); }
-  $('#nocode').onclick = function () { doorstep(''); };
+  $('#nocode').onclick = function () { if (door && door.open) play(); else doorstep(''); };
   $('#ask').addEventListener('submit', async function (e) {
     e.preventDefault(); var code = clean($('#code').value), b = $('#ask button'); if (!code || b.disabled) return; b.disabled = true; say('Checking', true);
     var got = await byCode(code); b.disabled = false; if (!got) return say('That code is not right. Check it and try again.');
@@ -345,7 +357,8 @@
       game = await open(bytes(old[1])).catch(function () { return null; }); if (game) address(old[2]); }
     if (!game) { try { door = await find(); } catch (e) { if (!link) return offline(); } }
     if (!game && link && !wanted) { var got = await byCode(link); if (got) { game = got.game; remember(got.raw, given()); } }
-    if (game) return ready(game); if (door && (door.only || wanted || ticket || kept.get(PASS) || !link && !google)) return arrive(); if (door && link) return doorstep('old');
+    if (game) return ready(game); if (door && door.open && !wanted && !google && !ticket && !kept.get(PASS)) return play();
+    if (door && (door.only || wanted || ticket || kept.get(PASS) || !link && !google)) return arrive(); if (door && link) return doorstep('old');
     ask(google ? 'Google opened this in a different window than your game. Go back to the game and sign in with an email and password there.' : '');
   }
   load();
