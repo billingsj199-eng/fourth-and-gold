@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  /* Google's answer for the iPhone app (iphone/). Google does not sign anybody in inside an app, so the app opens it in Apple's own window with "app." in front of the state,
+     and here that window hands the answer over. The app takes "app." off again, and the game then checks the state as always. Nobody else ever has a state like that. */
+  if (/^#(.*&)?state=app\.[0-9a-f]+(&|$)/.test(location.hash)) { document.write('<p style="font: 20px sans-serif; color: #fff; text-align: center; margin-top: 30vh">Back to the app</p><plaintext hidden>'); // plaintext: the rest of this page is only text then, so the game does not start in that window
+    setTimeout(function () { location.replace('twomf://google' + location.hash); }, 0); }
+</script>
 <meta name="color-scheme" content="dark">
 <style>html { background-color: #0b0c0f; }</style><!-- dark from the very first moment: an iPhone keeps the color it saw first for the strip with the clock -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
